@@ -143,8 +143,15 @@ class Notch(Window):
 
     def _build_compact(self):
         """The closed notch: active window, player, user and OSD."""
+        # The same share of the height beside a camera, where the notch is taller
+        self._window_icon_size = 20
+        if self._camera is not None:
+            strip = self._camera.strip_height(settings.bar_theme)
+            self._window_icon_size = round(20 * strip / 40)
         self.window_icon = Image(
-            name="notch-window-icon", icon_name="application-x-executable", icon_size=20
+            name="notch-window-icon",
+            icon_name="application-x-executable",
+            icon_size=self._window_icon_size,
         )
 
         self.active_window = ActiveWindow(
@@ -749,11 +756,13 @@ class Notch(Window):
 
         self.window_icon.set_visible(True)
         app_id = self._get_current_window_class()
-        icon_pixbuf = self._app_icon_pixbuf(app_id, 20) if app_id else None
+        icon_pixbuf = self._app_icon_pixbuf(app_id, self._window_icon_size) if app_id else None
         if icon_pixbuf:
             self.window_icon.set_from_pixbuf(icon_pixbuf)
         else:
-            self.window_icon.set_from_icon_name("application-x-executable", 20)
+            self.window_icon.set_from_icon_name(
+                "application-x-executable", self._window_icon_size
+            )
 
     def _app_icon_pixbuf(self, app_id: str, size: int):
         """The app's icon: its desktop entry, else the icon theme by class

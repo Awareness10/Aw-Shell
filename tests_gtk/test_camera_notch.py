@@ -119,3 +119,32 @@ def test_bar_fills_the_strip(monkeypatch, run_pending, theme, request):
     plain = height()
     request.getfixturevalue("camera")
     assert height() - plain == (16 if theme == "Pills" else 10)
+
+
+@pytest.mark.parametrize("with_camera,size", [(False, 20), (True, 28)])
+def test_window_icon_keeps_its_share_of_the_height(run_pending, request, with_camera, size):
+    from gi.repository import GdkPixbuf
+
+    if with_camera:
+        request.getfixturevalue("camera")
+    from modules.notch import Notch
+
+    notch = Notch(monitor_id=0)
+    notch.bar = MagicMock(name="bar")
+    try:
+        assert notch.window_icon.get_pixel_size() in (-1, size)
+        asked = []
+
+        def icon(app_id, wanted):
+            asked.append(wanted)
+            return GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, True, 8, wanted, wanted)
+
+        notch._app_icon_pixbuf = icon
+        notch._get_current_window_class = lambda: "kitty"
+        notch.active_window.get_children()[0].set_label("a window")
+        notch.update_window_icon()
+        assert asked and set(asked) == {size}
+        assert notch.window_icon.get_pixbuf().get_height() == size
+    finally:
+        notch.destroy()
+        run_pending()
