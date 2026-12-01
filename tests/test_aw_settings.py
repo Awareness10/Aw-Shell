@@ -274,6 +274,9 @@ class TestCollectSettings:
         assert "dock_enabled" in result
         assert "dock_icon_size" in result
         assert "corners_visible" in result
+        assert result["camera_notch"] == "Off"
+        assert result["camera_notch_width"] == 320
+        assert result["camera_notch_height"] == 56
 
     def test_collect_contains_component_visibility(self, settings):
         result = settings._collect_settings()

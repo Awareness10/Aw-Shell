@@ -26,6 +26,8 @@ from modules.systemtray import SystemTray
 from modules.weather import Weather
 from services import hyprland
 from utils.bar_layout import bar_layout
+from utils.camera_notch import camera_notch
+from utils.monitor_manager import get_monitor_manager
 from widgets.hyprland import HyprlandWorkspaces as Workspaces
 from widgets.wayland import WaylandWindow as Window
 
@@ -275,6 +277,17 @@ class Bar(Window):
                 "end-container", self.v_end_children if vertical else self.h_end_children
             ),
         )
+        # Beside a camera the bar fills the strip; its widgets keep their size
+        camera = camera_notch(
+            get_monitor_manager().get_monitor_by_id(self.monitor_id), settings
+        )
+        if camera is not None:
+            growth = camera.bar_growth(settings.bar_theme)
+            for container in (self.bar_inner.start_children, self.bar_inner.end_children):
+                for widget in container if isinstance(container, list) else [container]:
+                    widget.set_margin_top(growth // 2)
+                    widget.set_margin_bottom(growth - growth // 2)
+
         self.children = self.bar_inner
         self.hidden = False
 

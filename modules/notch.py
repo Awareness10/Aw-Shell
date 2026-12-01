@@ -27,10 +27,12 @@ from modules.power import PowerMenu
 from modules.tmux import TmuxManager
 from modules.tools import Toolbox
 from services import hyprland
+from utils.camera_notch import camera_notch
 from utils.icon_resolver import IconResolver
 from utils.monitor_manager import get_monitor_manager
 from utils.notch_layout import notch_layout
 from utils.occlusion import OcclusionWatcher
+from widgets.camera_split import CameraSplit
 from widgets.wayland import WaylandWindow as Window
 
 
@@ -55,12 +57,16 @@ class Notch(Window):
     def __init__(self, monitor_id: int = 0, **kwargs):
         self.monitor_id = monitor_id
         self.monitor_manager = get_monitor_manager()
+        self._camera = camera_notch(
+            self.monitor_manager.get_monitor_by_id(monitor_id), settings
+        )
         self._layout = layout = notch_layout(
             panel_theme=settings.panel_theme,
             bar_position=settings.bar_position,
             panel_position=settings.panel_position,
             vertical=settings.vertical,
             bar_theme=settings.bar_theme,
+            camera=self._camera,
         )
 
         super().__init__(
@@ -125,7 +131,9 @@ class Notch(Window):
 
     def _build_osd(self):
         """Volume and microphone displays shown in the compact notch."""
-        self.audio_displays = AudioDisplays(show=self._show_audio_display)
+        self.audio_displays = AudioDisplays(
+            show=self._show_audio_display, camera=self._camera
+        )
         self.audio = self.audio_displays.volume.source.audio
         volume, mic = self.audio_displays.volume, self.audio_displays.mic
         self.volume_icon, self.volume_bar = volume.icon, volume.bar
@@ -148,14 +156,26 @@ class Notch(Window):
             ),
         )
 
-        self.active_window_box = CenterBox(
-            name="active-window-box",
-            h_expand=True,
-            h_align="fill",
-            start_children=self.window_icon,
-            center_children=self.active_window,
-            end_children=None,
-        )
+        if self._camera is not None:
+            self.active_window_box = CameraSplit(
+                self._camera,
+                [self.window_icon],
+                [self.active_window],
+                name="active-window-box",
+                v_align="center",
+            )
+            # Beside the camera rather than at the far left
+            self.window_icon.set_hexpand(True)
+            self.window_icon.set_halign(Gtk.Align.CENTER)
+        else:
+            self.active_window_box = CenterBox(
+                name="active-window-box",
+                h_expand=True,
+                h_align="fill",
+                start_children=self.window_icon,
+                center_children=self.active_window,
+                end_children=None,
+            )
 
         self.active_window_box.connect(
             "button-press-event",
@@ -175,10 +195,19 @@ class Notch(Window):
             "notify::label", lambda *_: self.restore_label_properties()
         )
 
-        self.player_small = PlayerSmall()
-        self.user_label = Label(
-            name="compact-user", label=f"{USERNAME}@{HOSTNAME}"
-        )
+        self.player_small = PlayerSmall(camera=self._camera)
+        if self._camera is not None:
+            sides = [
+                Label(name="compact-user", label=text, h_expand=True, ellipsization="end")
+                for text in (USERNAME, HOSTNAME)
+            ]
+            self.user_label = CameraSplit(
+                self._camera, [sides[0]], [sides[1]], v_align="center"
+            )
+        else:
+            self.user_label = Label(
+                name="compact-user", label=f"{USERNAME}@{HOSTNAME}"
+            )
 
         self.player_small.mpris_manager.connect(
             "player-appeared",
@@ -263,6 +292,16 @@ class Notch(Window):
             self.tmux.set_size_request(480, 244)
             self.cliphist.set_size_request(480, 244)
             self.dashboard.set_size_request(1093, 472)
+
+        if self._camera is not None:
+            strip = self._camera.strip_height(settings.bar_theme)
+            self.compact.set_size_request(self._camera.width, strip)
+            # The power menu is narrower than the camera; keep the edges in sight
+            self.stack.set_size_request(self._camera.gap + 40, -1)
+            # Opened views start below the camera
+            for view in self.stack.get_children():
+                if view is not self.compact:
+                    view.set_margin_top(strip)
 
         self.stack.set_interpolate_size(True)
         self.stack.set_homogeneous(False)

@@ -8,6 +8,9 @@ events arrive, rather than by polling hyprctl subprocesses.
 from gi.repository import GLib
 from loguru import logger
 
+from config.shell_settings import settings
+from utils.camera_notch import camera_notch
+
 TOP_EDGE_SIZE = 40
 
 # Events after which a window may cover or uncover a monitor's top edge
@@ -51,6 +54,12 @@ def _is_shown(client: dict, workspaces: set) -> bool:
         and not client.get("hidden", False)
         and client.get("workspace", {}).get("id") in workspaces
     )
+
+
+def _top_edge_size(monitor: dict) -> int:
+    """Height of the closed notch on `monitor`."""
+    camera = camera_notch(monitor, settings)
+    return TOP_EDGE_SIZE if camera is None else max(TOP_EDGE_SIZE, camera.height)
 
 
 def has_visible_floating(monitors: list[dict], clients: list[dict]) -> bool:
@@ -129,7 +138,7 @@ class OcclusionWatcher:
         if monitors is None or clients is None:
             return
 
-        occluded = {m.get("name"): is_top_edge_occluded(m, clients) for m in monitors}
+        occluded = {m.get("name"): is_top_edge_occluded(m, clients, _top_edge_size(m)) for m in monitors}
         self._focused = next((m.get("name") for m in monitors if m.get("focused")), None)
 
         self._has_floating = has_visible_floating(monitors, clients)

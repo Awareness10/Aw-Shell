@@ -92,6 +92,11 @@ DEFAULTS = {
     "bar_date_time_visible": True,
     "bar_button_power_visible": True,
     "corners_visible": True,
+    # The camera cut into the top of the screen (utils/camera_notch.py); sizes
+    # in physical pixels, measured on a 13" MacBook Air
+    "camera_notch": "Off",
+    "camera_notch_width": 320,
+    "camera_notch_height": 56,
     "gtk_theming": False,
     "bar_metrics_disks": ["/"],
     "metrics_visible": {

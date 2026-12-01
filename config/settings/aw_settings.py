@@ -55,11 +55,14 @@ from config.settings_utils import (
     reset_to_defaults,
     set_all_bind_vars,
 )
+from utils.camera_notch import CHOICES as CAMERA_CHOICES
+from utils.camera_notch import OFF as CAMERA_OFF
 
 # Constants matching the original GTK implementation
 POSITIONS = ["Top", "Bottom", "Left", "Right"]
 THEMES = ["Pills", "Dense", "Edge"]
 PANEL_THEMES = ["Notch", "Panel"]
+CAMERA_NOTCHES = list(CAMERA_CHOICES)
 PANEL_POSITIONS = ["Start", "Center", "End"]
 NOTIFICATION_POSITIONS = ["Top", "Bottom"]
 METRIC_NAMES = {"cpu": "CPU", "ram": "RAM", "disk": "Disk", "gpu": "GPU"}
@@ -603,9 +606,43 @@ class AwShellSettings(FramelessMainWindow):
         self.notif_pos_combo.setMinimumWidth(150)
         theme_form.addRow("Notifications:", self.notif_pos_combo)
 
+        # Camera cut into the screen: model + size on same row
+        camera_row = QHBoxLayout()
+        camera_row.setSpacing(10)
+        self.camera_combo = ThemedComboBox()
+        self.camera_combo.addItems(CAMERA_NOTCHES)
+        self.camera_combo.setCurrentText(str(get_bind_var("camera_notch", "Off")))
+        self.camera_combo.setMinimumWidth(150)
+        self.camera_combo.setToolTip(
+            "Keep the bar and notch clear of the camera.\n"
+            "Needs a top bar, the Notch panel theme and the screen's full resolution."
+        )
+        camera_row.addWidget(self.camera_combo)
+        self.camera_width_spin = self._camera_spin("camera_notch_width", 320, 50, 800)
+        self.camera_height_spin = self._camera_spin("camera_notch_height", 56, 20, 200)
+        camera_row.addWidget(QLabel("Width:"))
+        camera_row.addWidget(self.camera_width_spin)
+        camera_row.addWidget(QLabel("Height:"))
+        camera_row.addWidget(self.camera_height_spin)
+        camera_row.addStretch()
+        self.camera_combo.currentTextChanged.connect(self._on_camera_changed)
+        self._on_camera_changed(self.camera_combo.currentText())
+        theme_form.addRow("Camera Notch:", camera_row)
+
         section_layout.addLayout(theme_form)
 
         layout.addWidget(section)
+
+    def _camera_spin(self, key: str, default: int, low: int, high: int) -> QSpinBox:
+        spin = QSpinBox()
+        spin.setRange(low, high)
+        spin.setSuffix(" px")
+        spin.setValue(int(get_bind_var(key, default)))
+        return spin
+
+    def _on_camera_changed(self, text: str) -> None:
+        self.camera_width_spin.setEnabled(text != CAMERA_OFF)
+        self.camera_height_spin.setEnabled(text != CAMERA_OFF)
 
     def _on_position_changed(self, text: str) -> None:
         is_vertical = text in ["Left", "Right"]
@@ -988,6 +1025,9 @@ class AwShellSettings(FramelessMainWindow):
         settings["panel_position"] = self.panel_position_combo.currentText()
         settings["notif_pos"] = self.notif_pos_combo.currentText()
         settings["corners_visible"] = self.corners_cb.isChecked()
+        settings["camera_notch"] = self.camera_combo.currentText()
+        settings["camera_notch_width"] = self.camera_width_spin.value()
+        settings["camera_notch_height"] = self.camera_height_spin.value()
         settings["gtk_theming"] = self.gtk_theming_cb.isChecked()
 
         # Component visibility
@@ -1104,6 +1144,9 @@ class AwShellSettings(FramelessMainWindow):
         self.panel_position_combo.setCurrentText(str(get_bind_var("panel_position", "Center")))
         self.notif_pos_combo.setCurrentText(str(get_bind_var("notif_pos", "Top")))
         self.corners_cb.setChecked(get_bind_var("corners_visible", True))
+        self.camera_combo.setCurrentText(str(get_bind_var("camera_notch", "Off")))
+        self.camera_width_spin.setValue(int(get_bind_var("camera_notch_width", 320)))
+        self.camera_height_spin.setValue(int(get_bind_var("camera_notch_height", 56)))
         self.gtk_theming_cb.setChecked(get_bind_var("gtk_theming", False))
 
         # Component switches

@@ -5,6 +5,8 @@ Toolkit-free, so it can be tested without GTK (tests/test_notch_layout.py).
 
 from dataclasses import dataclass
 
+from utils.camera_notch import CameraNotch
+
 ZERO_MARGIN = "0px 0px 0px 0px"
 
 # Top margin of a notch under a top bar, per bar theme: tucks it into the bar
@@ -69,6 +71,7 @@ def notch_layout(
     panel_position: str,
     vertical: bool,
     bar_theme: str,
+    camera: CameraNotch | None = None,
 ) -> NotchLayout:
     is_panel = panel_theme == "Panel"
     is_panel_vertical = vertical if is_panel else False
@@ -78,6 +81,10 @@ def notch_layout(
         margin = ZERO_MARGIN
     else:
         margin = top_margin(bar_theme)
+
+    hidden_bar_margin = top_margin(bar_theme)
+    if camera is not None:  # only with the Notch theme and a top bar
+        margin = hidden_bar_margin = f"-{camera.strip_height(bar_theme)}px 0px 0px 0px"
 
     vert_comp_size = None
     if vertical:
@@ -94,7 +101,7 @@ def notch_layout(
         invert=(not vertical and bar_theme in ("Dense", "Edge") and bar_position != "Bottom"),
         narrow_views=bool(is_panel_vertical or (is_panel and panel_position in ("Start", "End"))),
         vert_comp_size=vert_comp_size,
-        hidden_bar_margin=top_margin(bar_theme),
+        hidden_bar_margin=hidden_bar_margin,
         keep_bar_revealers=(
             (is_panel and bar_position in ("Top", "Bottom"))
             or (panel_theme == "Notch" and bar_position == "Bottom")

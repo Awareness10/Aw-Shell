@@ -9,6 +9,7 @@ from fabric.widgets.label import Label
 from gi.repository import Gtk
 
 from modules.level_sources import AudioSource, MicrophoneSource, SpeakerSource
+from widgets.camera_split import CameraSplit
 
 
 @dataclass(frozen=True)
@@ -44,7 +45,7 @@ def level(volume: int, muted: bool, muted_at_zero: bool) -> str:
 class LevelDisplay:
     """One display (volume or mic) over its audio source."""
 
-    def __init__(self, source: AudioSource, style: DisplayStyle):
+    def __init__(self, source: AudioSource, style: DisplayStyle, camera=None):
         self.source = source
         self.style = style
         self.icon = Image(
@@ -57,14 +58,23 @@ class LevelDisplay:
         self.bar.set_hexpand(False)
         for widget in (self.icon, self.label, self.bar):
             widget.set_valign(Gtk.Align.CENTER)
-        self.box = Box(
-            name=f"{style.kind}-display-box",
-            orientation="h",
-            spacing=8,
-            h_align="center",
-            v_align="center",
-            children=[self.icon, self.bar, self.label],
-        )
+        name = f"{style.kind}-display-box"
+        if camera is not None:
+            for widget in (self.icon, self.bar):
+                widget.set_margin_start(8)
+            self.label.set_hexpand(True)
+            self.box = CameraSplit(
+                camera, [self.icon, self.bar], [self.label], name=name, v_align="center"
+            )
+        else:
+            self.box = Box(
+                name=name,
+                orientation="h",
+                spacing=8,
+                h_align="center",
+                v_align="center",
+                children=[self.icon, self.bar, self.label],
+            )
 
     def update(self) -> bool:
         """Show the source's level; False when there's no device."""
@@ -90,11 +100,11 @@ class AudioDisplays:
     default device, and anything before arm(), only updates the widgets.
     """
 
-    def __init__(self, show):
+    def __init__(self, show, camera=None):
         self._show = show
         self._armed = False
-        self.volume = LevelDisplay(SpeakerSource(), VOLUME)
-        self.mic = LevelDisplay(MicrophoneSource(), MIC)
+        self.volume = LevelDisplay(SpeakerSource(), VOLUME, camera)
+        self.mic = LevelDisplay(MicrophoneSource(), MIC, camera)
 
     def connect(self) -> None:
         for display in (self.volume, self.mic):

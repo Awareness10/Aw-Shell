@@ -84,6 +84,9 @@ class Settings:
     metrics_small_visible: dict[str, bool]
     selected_monitors: list[str]
     corners_visible: bool
+    camera_notch: str
+    camera_notch_width: int
+    camera_notch_height: int
     # Bar component name (BAR_COMPONENT_KEYS) -> shown at startup
     bar_components_visibility: dict[str, bool]
 

@@ -16,6 +16,7 @@ import modules.icons as icons
 from config.shell_settings import settings
 from modules.cavalcade import SpectrumRender
 from services.mpris import MprisPlayer, MprisPlayerManager
+from widgets.camera_split import CameraSplit
 from widgets.circle_image import CircleImage
 
 vertical_mode = False
@@ -496,7 +497,7 @@ class Player(Box):
         return False
 
 class PlayerSmall(CenterBox):
-    def __init__(self):
+    def __init__(self, camera=None):
         super().__init__(name="player-small", orientation="h", h_align="fill", v_align="center")
         self._show_artist = False
         self._display_options = ["cavalcade", "title", "artist"]
@@ -553,17 +554,31 @@ class PlayerSmall(CenterBox):
         )
         self.center_stack.set_visible_child(self.cavalcade_box)
 
-        self.mpris_small = CenterBox(
-            name="compact-mpris",
-            orientation="h",
-            h_expand=True,
-            h_align="fill",
-            v_align="center",
-            v_expand=False,
-            start_children=self.mpris_icon,
-            center_children=self.center_stack,
-            end_children=self.mpris_button,
-        )
+        if camera is not None:
+            # The visualizer fits beside the icon, left of the camera
+            self.cavalcade_box.set_size_request(camera.side - 64, 40)
+            self.center_stack.set_hexpand(True)
+            self.mpris_button.set_hexpand(True)
+            self.mpris_small = CameraSplit(
+                camera,
+                [self.mpris_icon, self.center_stack],
+                [self.mpris_button],
+                name="compact-mpris",
+                spacing=0,
+                v_align="center",
+            )
+        else:
+            self.mpris_small = CenterBox(
+                name="compact-mpris",
+                orientation="h",
+                h_expand=True,
+                h_align="fill",
+                v_align="center",
+                v_expand=False,
+                start_children=self.mpris_icon,
+                center_children=self.center_stack,
+                end_children=self.mpris_button,
+            )
 
         self.add(self.mpris_small)
 

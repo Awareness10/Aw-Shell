@@ -129,3 +129,13 @@
   padding: 0px;
   border-radius: 36px;
 }
+
+/* Split around a camera (widgets/camera_split.py): each side has a fixed width */
+#active-window-box.camera {
+  margin: 10px 0;
+}
+
+#volume-display-box.camera #volume-display-bar trough,
+#mic-display-box.camera #mic-display-bar trough {
+  min-width: 80px;
+}
