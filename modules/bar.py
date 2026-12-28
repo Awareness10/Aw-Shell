@@ -379,7 +379,9 @@ class Bar(Window):
                 else Language().get_label()
             )
         except json.JSONDecodeError:
-            lang_data = "UNK"  # Fallback to default language label
+            lang_data = None
+        # No layout without a keyboard; activelayout follows when one connects
+        lang_data = lang_data or "UNK"
         self.language.set_tooltip_text(lang_data)
         if not settings.vertical:
             self.lang_label.set_label(lang_data[:3].upper())
