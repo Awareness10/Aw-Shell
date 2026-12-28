@@ -1,0 +1,82 @@
+"""When the closed notch shows the small player (with the visualizer): when a
+player opens, or is already open when the shell starts, and after a volume display."""
+
+import subprocess
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+from conftest import pump, pump_until
+from test_controls import FakeAudio, FakeStream
+
+
+def _start_player():
+    proc = subprocess.Popen(
+        [sys.executable, str(Path(__file__).parent / "fake_mpris.py")],
+        stdout=subprocess.PIPE, text=True,
+    )
+    assert proc.stdout.readline().strip() == "ready"
+    return proc
+
+
+def _stop_player(proc):
+    proc.terminate()
+    proc.wait(timeout=5)
+
+
+@pytest.fixture(scope="module")
+def built_notch():
+    """One Notch for the module (a destroyed one still follows players), built
+    on a fake audio service with a player already open."""
+    audio = FakeAudio()
+    audio.speaker = FakeStream(volume=40)
+    audio.microphone = FakeStream(volume=60)
+    player = _start_player()
+    try:
+        with patch("modules.level_sources.Audio", return_value=audio):
+            from modules.notch import Notch
+            notch = Notch(monitor_id=0)
+            assert pump_until(lambda: not notch._suppress_first_audio_display)
+        notch.audio_fake = audio
+        notch.first_view = notch.compact_stack.get_visible_child()
+    finally:
+        _stop_player(player)
+    assert pump_until(lambda: not notch.player_small.mpris_player)
+    yield notch
+    notch.destroy()
+    pump()
+
+
+@pytest.fixture
+def notch(built_notch):
+    """No player open, the window title showing."""
+    built_notch.VOLUME_DISPLAY_DURATION = 50
+    built_notch.compact_stack.set_visible_child(built_notch.active_window_box)
+    return built_notch
+
+
+@pytest.fixture
+def player(notch):
+    """A player started after the shell; stopped at the end if still open."""
+    proc = _start_player()
+    assert _shows(notch, notch.player_small)
+    yield proc
+    _stop_player(proc)
+    assert pump_until(lambda: not notch.player_small.mpris_player)
+
+
+def _shows(notch, view):
+    return pump_until(lambda: notch.compact_stack.get_visible_child() is view)
+
+
+def test_dashboard_drops_a_player_that_exits_before_it_vanishes(notch, player):
+    """playerctl reports the exit and the vanished name in either order."""
+    stack = notch.dashboard.widgets.player.player_stack
+    # Two: playerctl looks on both buses, which are the same one in the sandbox
+    for box in stack.get_children():
+        assert box.mpris_player.player_name == "fakeplayer"
+        box.mpris_player.on_player_exit(None)
+    _stop_player(player)
+    assert pump_until(lambda: not notch.player_small.mpris_player)
+    assert [child.mpris_player for child in stack.get_children()] == [None]
