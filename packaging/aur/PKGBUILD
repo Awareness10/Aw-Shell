@@ -5,9 +5,9 @@
 # These package files are 0BSD (LICENSE here); Aw-Shell itself is AGPL.
 
 pkgname=aw-shell
-pkgver=1.2.15.dev0
+pkgver=1.4.0
 pkgrel=1
-_commit=ac622ba93492134261d49eeb7401c01768322ab8
+_commit=ecd1d0162366026976a2a684bad1dab1b18d9924
 # Pinned like uv.lock (tests/test_pkgbuild.py checks). fabric and glaze aren't
 # packaged for Arch.
 _fabric_commit=e8162e4eae8aefa7e8fe0295bf986ef094073030
@@ -57,7 +57,7 @@ source=("Aw-Shell-$_commit.tar.gz::$url/archive/$_commit.tar.gz"
         "fabric-$_fabric_commit.tar.gz::https://github.com/Fabric-Development/fabric/archive/$_fabric_commit.tar.gz"
         "glaze-$_glaze_commit.tar.gz::https://github.com/Awareness10/glaze/archive/$_glaze_commit.tar.gz"
         'aw-shell.sh')
-sha256sums=('103480271a068951eaa405f9293a2161c203edf4e7b295c6bcd717cdc9c74cb5'
+sha256sums=('bb9d7297ffe607a9a1431168ba6a9ce7a93a9c12ca5eabc85b0288837c5d2193'
             '8822c80ce62f2e266e8eb24be4be0c6be5010a9bb92706acff934e356ff41ceb'
             '9e1669a258602a3636e87537a90a9b5dd6216bf848844a42664e5d84871095fe'
             'aed39d119ffcb7abfff335c5e6b12386b8e493b379006912f12279d202044a1f')
