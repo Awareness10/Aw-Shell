@@ -26,6 +26,7 @@
 - [Installation](#installation)
   - [Supported systems](#supported-systems)
   - [Install script](#install-script)
+  - [Arch package (makepkg)](#arch-package-makepkg)
   - [Manual Installation](#manual-installation)
   - [Where Aw-Shell keeps its files](#where-aw-shell-keeps-its-files)
   - [Updating from an older version](#updating-from-an-older-version)
@@ -99,6 +100,36 @@ curl -fsSL https://raw.githubusercontent.com/Awareness10/Aw-Shell/main/install.s
 It installs `fastfetch`, plus `rust` unless you already have `cargo` (matuwrap has a Rust module), installs matuwrap with `uv tool install` unless `wrp` is already there, and runs `wrp install bash`. That **edits `~/.bashrc`** (after backing it up) to source `~/.config/matuwrap/scripts/matuwrap`. Run `source ~/.bashrc` to see it. For your own fastfetch logo instead of Arch's, export `MW_FF_LOGO` (a text file) or `MW_FF_IMAGE` (an image, in kitty, ghostty or WezTerm) in `~/.bashrc`, before matuwrap's line; `ff-toggle` switches between them. See [matuwrap's README](https://github.com/Awareness10/matuwrap#shell-integration) for the details. If a step fails, the installer warns and installs Aw-Shell anyway. Once it is set up the installer stops asking, and the in-app updater never asks.
 
 To undo it, remove the `source ~/.config/matuwrap/scripts/matuwrap` line from `~/.bashrc` and run `uv tool uninstall matuwrap`.
+
+### Arch package (makepkg)
+
+Builds Aw-Shell as a pacman package from the [`PKGBUILD`](packaging/aur/PKGBUILD) in this repository. It isn't on the AUR yet, because the AUR isn't accepting new accounts. Use this or the install script, not both.
+
+1. Update the system and install the build tools:
+    ```bash
+    sudo pacman -Syu --needed base-devel git
+    ```
+
+2. Install `fabric-cli`, the only dependency that isn't in Arch's own repositories (or `paru -S fabric-cli-git` / `yay -S fabric-cli-git`):
+    ```bash
+    git clone https://aur.archlinux.org/fabric-cli-git.git
+    (cd fabric-cli-git && makepkg -si)
+    ```
+
+3. Build and install Aw-Shell; pacman installs the other dependencies:
+    ```bash
+    git clone https://github.com/Awareness10/Aw-Shell.git
+    (cd Aw-Shell/packaging/aur && makepkg -si)
+    ```
+
+4. Start it once, logged into Hyprland:
+    ```bash
+    uwsm app -- aw-shell > /dev/null 2>&1 & disown
+    ```
+
+Its settings window opens the first time; applying it adds Aw-Shell to your `hyprland.lua`, so it starts with Hyprland from then on. pacman lists the optional programs (screenshots, OCR, night light, ...) after installing.
+
+The in-app updater doesn't update this package. To update, run `git pull` in the `Aw-Shell` folder and repeat step 3's `makepkg -si`. `sudo pacman -R aw-shell` removes it and keeps your settings.
 
 ### Manual Installation
 
