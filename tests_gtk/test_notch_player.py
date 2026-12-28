@@ -11,9 +11,9 @@ from conftest import pump, pump_until
 from test_controls import FakeAudio, FakeStream
 
 
-def _start_player():
+def _start_player(name="fakeplayer"):
     proc = subprocess.Popen(
-        [sys.executable, str(Path(__file__).parent / "fake_mpris.py")],
+        [sys.executable, str(Path(__file__).parent / "fake_mpris.py"), name],
         stdout=subprocess.PIPE, text=True,
     )
     assert proc.stdout.readline().strip() == "ready"
@@ -88,6 +88,28 @@ def test_player_closed_during_the_volume_display(notch, player):
     _stop_player(player)
     assert pump_until(lambda: notch._current_display_timeout_id is None)
     assert notch.compact_stack.get_visible_child() is notch.active_window_box
+
+
+@pytest.mark.parametrize("closed", ["shown", "other"])
+def test_stays_while_another_player_is_open(notch, player, closed):
+    small = notch.player_small
+    assert small.mpris_player.player_name == "fakeplayer"
+    manager = small.mpris_manager
+    vanished = []
+    handler = manager.connect("player-vanished", lambda _manager, name: vanished.append(name))
+    other = _start_player("otherplayer")
+    try:
+        assert pump_until(
+            lambda: "otherplayer" in [p.get_property("player-name") for p in manager.players])
+        closing, left = (player, "otherplayer") if closed == "shown" else (other, "fakeplayer")
+        _stop_player(closing)
+        assert pump_until(lambda: vanished)
+        pump_until(lambda: False, timeout=0.3)  # anything the vanished player still triggers
+        assert small.mpris_player.player_name == left
+        assert notch.compact_stack.get_visible_child() is small
+    finally:
+        manager.disconnect(handler)
+        _stop_player(other)
 
 
 def test_dashboard_drops_a_player_that_exits_before_it_vanishes(notch, player):

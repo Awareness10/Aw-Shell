@@ -729,7 +729,7 @@ class Notch(Window):
         return False
 
     def on_player_vanished(self, *args):
-        if self.player_small.mpris_label.get_label() == "Nothing Playing":
+        if not self.player_small.mpris_player:
             self.compact_stack.set_visible_child(self.active_window_box)
 
     def restore_label_properties(self):

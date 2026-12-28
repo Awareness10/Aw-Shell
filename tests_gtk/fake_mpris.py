@@ -1,12 +1,14 @@
 """Minimal fake MPRIS music player for the sandbox's private bus.
 
 Runs as its own process, so it appears and vanishes like a real player.
-Usage: python fake_mpris.py  (prints "ready" once the name is owned)
+Usage: python fake_mpris.py [name]  (prints "ready" once the name is owned)
 """
+
+import sys
 
 from gi.repository import Gio, GLib
 
-NAME = "org.mpris.MediaPlayer2.fakeplayer"
+NAME = "org.mpris.MediaPlayer2." + (sys.argv[1] if len(sys.argv) > 1 else "fakeplayer")
 PATH = "/org/mpris/MediaPlayer2"
 
 PROPS = {
