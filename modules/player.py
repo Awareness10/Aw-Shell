@@ -45,6 +45,9 @@ class PlayerBox(Box):
         super().__init__(orientation="v", h_align="fill", spacing=0, h_expand=False, v_expand=not vertical_mode)
         self.mpris_player = mpris_player
         self._progress_timer_id = None
+        self._wallpaper_monitor = None
+        self._destroyed = False
+        self.connect("destroy", self._on_destroy)
 
         self.cover = CircleImage(
             name="player-cover",
@@ -222,10 +225,7 @@ class PlayerBox(Box):
         else:
             fallback = os.path.expanduser("~/.current.wall")
             self._set_cover_image(fallback)
-            file_obj = Gio.File.new_for_path(fallback)
-            monitor = file_obj.monitor_file(Gio.FileMonitorFlags.NONE, None)
-            monitor.connect("changed", self.on_wallpaper_changed)
-            self._wallpaper_monitor = monitor
+            self._watch_wallpaper(fallback)
         self.update_play_pause_icon()
 
         self.progressbar.set_visible(True)
@@ -276,16 +276,32 @@ class PlayerBox(Box):
         self._progress_timer_id = GLib.timeout_add(interval, self._update_progress)
         self._update_progress()  # Update immediately
 
+    def _on_destroy(self, *_):
+        self._destroyed = True
+        self.mpris_player = None
+        if self._progress_timer_id:
+            GLib.source_remove(self._progress_timer_id)
+            self._progress_timer_id = None
+        if self._wallpaper_monitor:
+            self._wallpaper_monitor.cancel()
+            self._wallpaper_monitor = None
+
+    def _watch_wallpaper(self, path):
+        if self._wallpaper_monitor:
+            self._wallpaper_monitor.cancel()
+        self._wallpaper_monitor = Gio.File.new_for_path(path).monitor_file(
+            Gio.FileMonitorFlags.NONE, None)
+        self._wallpaper_monitor.connect("changed", self.on_wallpaper_changed)
+
     def _set_cover_image(self, image_path):
+        if self._destroyed:  # artwork downloaded after the player closed
+            return
         if image_path and os.path.isfile(image_path):
             self.cover.set_image_from_file(image_path)
         else:
             fallback = os.path.expanduser("~/.current.wall")
             self.cover.set_image_from_file(fallback)
-            file_obj = Gio.File.new_for_path(fallback)
-            monitor = file_obj.monitor_file(Gio.FileMonitorFlags.NONE, None)
-            monitor.connect("changed", self.on_wallpaper_changed)
-            self._wallpaper_monitor = monitor
+            self._watch_wallpaper(fallback)
 
     def _download_and_set_artwork(self, arturl):
         """
@@ -428,8 +444,11 @@ class Player(Box):
         else:
             pb = PlayerBox(mpris_player=None)
             self.player_stack.add_titled(pb, "nothing", "Nothing Playing")
-        self.mpris_manager.connect("player-appeared", self.on_player_appeared)
-        self.mpris_manager.connect("player-vanished", self.on_player_vanished)
+        handlers = [
+            self.mpris_manager.connect("player-appeared", self.on_player_appeared),
+            self.mpris_manager.connect("player-vanished", self.on_player_vanished),
+        ]
+        self.connect("destroy", lambda *_: [self.mpris_manager.disconnect(h) for h in handlers])
         self.switcher.set_visible(True)
         self.add(self.player_stack)
         self.add(self.switcher)
@@ -450,7 +469,7 @@ class Player(Box):
     def on_player_vanished(self, manager, player_name):
         for child in self.player_stack.get_children():
             if hasattr(child, "mpris_player") and child.mpris_player and child.mpris_player.player_name == player_name:
-                self.player_stack.remove(child)
+                child.destroy()
                 break
         if not any(getattr(child, "mpris_player", None) for child in self.player_stack.get_children()):
             pb = PlayerBox(mpris_player=None)
@@ -582,6 +601,8 @@ class PlayerSmall(CenterBox):
 
         self.add(self.mpris_small)
 
+        self._destroyed = False
+        self.connect("destroy", lambda *_: setattr(self, "_destroyed", True))
         self.mpris_manager = MprisPlayerManager()
         self.mpris_player = None
 
@@ -596,8 +617,11 @@ class PlayerSmall(CenterBox):
         else:
             self._apply_mpris_properties()
 
-        self.mpris_manager.connect("player-appeared", self.on_player_appeared)
-        self.mpris_manager.connect("player-vanished", self.on_player_vanished)
+        handlers = [
+            self.mpris_manager.connect("player-appeared", self.on_player_appeared),
+            self.mpris_manager.connect("player-vanished", self.on_player_vanished),
+        ]
+        self.connect("destroy", lambda *_: [self.mpris_manager.disconnect(h) for h in handlers])
         self.mpris_button.connect("clicked", self._on_play_pause_clicked)
 
     def _apply_mpris_properties(self):
@@ -695,8 +719,8 @@ class PlayerSmall(CenterBox):
             self.update_play_pause_icon()
 
     def _on_mpris_changed(self, *args):
-
-        self._apply_mpris_properties()
+        if not self._destroyed:
+            self._apply_mpris_properties()
 
     def on_player_appeared(self, manager, player):
 
