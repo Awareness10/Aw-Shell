@@ -1,6 +1,7 @@
 """The notch's volume and microphone display: a change shows it in the compact
 notch for VOLUME_DISPLAY_DURATION, with an icon, bar, label and style classes
-per level; startup values and a new default device update it silently."""
+per level, then returns to the view before it; startup values and a new
+default device update it silently."""
 
 from unittest.mock import patch
 
@@ -64,7 +65,7 @@ def _mic(notch):
 def test_startup_values_are_shown_silently(osd):
     assert osd.volume_label.get_text() == "40%"
     assert osd.mic_label.get_text().strip() == "60%"
-    assert osd.compact_stack.get_visible_child() not in (osd.volume_box, osd.mic_box)
+    assert osd.compact_stack.get_visible_child() is osd.active_window_box
 
 
 @pytest.mark.parametrize("volume, muted, icon, label, cls", [
@@ -108,6 +109,39 @@ def test_display_returns_to_the_window_title(notch):
     notch.audio_fake.speaker.change(volume=30)
     assert notch.compact_stack.get_visible_child() is notch.volume_box
     assert pump_until(lambda: notch.compact_stack.get_visible_child() is notch.active_window_box)
+
+
+@pytest.mark.parametrize("name", ["player_small", "user_label", "active_window_box"])
+def test_display_returns_to_the_view_before_it(notch, name):
+    notch.VOLUME_DISPLAY_DURATION = 50
+    view = getattr(notch, name)
+    notch.compact_stack.set_visible_child(view)
+    notch.audio_fake.speaker.change(volume=30)
+    notch.audio_fake.microphone.change(volume=35)  # replaces the volume display
+    notch.audio_fake.speaker.change(volume=31)
+    assert notch.compact_stack.get_visible_child() is notch.volume_box
+    assert pump_until(lambda: notch.compact_stack.get_visible_child() is view)
+
+
+def test_display_ends_while_the_notch_is_open(notch):
+    notch.VOLUME_DISPLAY_DURATION = 50
+    notch.compact_stack.set_visible_child(notch.player_small)
+    notch.audio_fake.speaker.change(volume=32)
+    notch._is_notch_open = True
+    assert pump_until(lambda: notch._current_display_timeout_id is None)
+    assert notch.compact_stack.get_visible_child() is notch.player_small
+
+
+@pytest.mark.parametrize("kind", ["speaker", "microphone"])
+def test_other_stream_changes_dont_show_the_display(notch, kind):
+    """fabric also emits "changed" for the device's state (idle, running),
+    description and icon."""
+    stream = getattr(notch.audio_fake, kind)
+    stream.change()
+    assert notch.compact_stack.get_visible_child() is notch.active_window_box
+    stream.change(muted=True)
+    assert notch.compact_stack.get_visible_child() in (notch.volume_box, notch.mic_box)
+    stream.change(muted=False)
 
 
 def test_mic_change_replaces_a_shown_volume_display(notch):

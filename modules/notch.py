@@ -239,7 +239,11 @@ class Notch(Window):
                 self.mic_box,
             ],
         )
-        self.compact_stack.set_visible_child(self.active_window_box)
+        # A player opened before the shell never "appears"
+        self.compact_stack.set_visible_child(
+            self.player_small if self.player_small.mpris_player else self.active_window_box
+        )
+        self._view_before_display = self.active_window_box
 
         self.compact = Gtk.EventBox(name="notch-compact")
         self.compact.set_visible(True)
@@ -462,6 +466,9 @@ class Notch(Window):
             return
         if self._current_display_timeout_id:
             GLib.source_remove(self._current_display_timeout_id)
+        current = self.compact_stack.get_visible_child()
+        if current not in (self.volume_box, self.mic_box):
+            self._view_before_display = current
         self.compact_stack.set_visible_child(display.box)
         self._current_display_timeout_id = GLib.timeout_add(
             self.VOLUME_DISPLAY_DURATION, self.return_to_normal_view
@@ -474,13 +481,11 @@ class Notch(Window):
         self._show_audio_display(self.audio_displays.mic)
 
     def return_to_normal_view(self):
+        """Go back to the view from before the volume or mic display."""
         self._current_display_timeout_id = None
-
-        if not self._is_notch_open:
-            current_child = self.compact_stack.get_visible_child()
-            if current_child in [self.volume_box, self.mic_box]:
-                self.compact_stack.set_visible_child(self.active_window_box)
-
+        if self.compact_stack.get_visible_child() in (self.volume_box, self.mic_box):
+            self.compact_stack.set_visible_child(self._view_before_display)
+        self._view_before_display = self.active_window_box
         return False
 
     def on_button_enter(self, widget, event):
@@ -724,7 +729,7 @@ class Notch(Window):
         return False
 
     def on_player_vanished(self, *args):
-        if self.player_small.mpris_label.get_label() == "Nothing Playing":
+        if not self.player_small.mpris_player:
             self.compact_stack.set_visible_child(self.active_window_box)
 
     def restore_label_properties(self):

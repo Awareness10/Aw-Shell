@@ -48,6 +48,7 @@ class LevelDisplay:
     def __init__(self, source: AudioSource, style: DisplayStyle, camera=None):
         self.source = source
         self.style = style
+        self.current: tuple[float, bool] | None = None  # the shown volume and mute state
         self.icon = Image(
             name=f"{style.kind}-display-icon", icon_name=style.icons["high"], icon_size=16
         )
@@ -80,6 +81,7 @@ class LevelDisplay:
         """Show the source's level; False when there's no device."""
         if not self.source.available:
             return False
+        self.current = (self.source.value, self.source.muted)
         volume = int(round(self.source.value))
         current = level(volume, self.source.muted, self.style.muted_at_zero)
         self.bar.set_fraction(volume / 100.0)
@@ -96,8 +98,8 @@ class LevelDisplay:
 class AudioDisplays:
     """The volume and mic displays, following the default devices.
 
-    show(display) is called for a level change on the current device; a new
-    default device, and anything before arm(), only updates the widgets.
+    show(display) is called for a volume or mute change on the current device;
+    a new default device, and anything before arm(), only updates the widgets.
     """
 
     def __init__(self, show, camera=None):
@@ -118,7 +120,9 @@ class AudioDisplays:
         self._armed = True
 
     def _changed(self, display: LevelDisplay) -> None:
-        if display.update() and self._armed:
+        # Streams also report other changes, like the device going idle
+        previous = display.current
+        if display.update() and self._armed and display.current != previous:
             self._show(display)
 
     def disconnect(self) -> None:

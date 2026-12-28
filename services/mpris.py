@@ -43,6 +43,8 @@ class MprisPlayer(Service):
     ):
         self._signal_connectors: dict = {}
         self._player: Playerctl.Player = player
+        # Kept for "player-vanished" handlers, which can run after on_player_exit
+        self._player_name: str = player.get_property("player-name")
         super().__init__(**kwargs)
         for sn in ["playback-status", "loop-status", "shuffle", "volume", "seeked"]:
             self._signal_connectors[sn] = self._player.connect(
@@ -125,8 +127,8 @@ class MprisPlayer(Service):
 
     # Properties
     @Property(str, "readable")
-    def player_name(self) -> int:
-        return self._player.get_property("player-name")  # type: ignore
+    def player_name(self) -> str:
+        return self._player_name
 
     @Property(int, "read-write", default_value=0)
     def position(self) -> int:
