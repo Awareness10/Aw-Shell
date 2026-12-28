@@ -120,3 +120,8 @@ ignore = [
     # ours is Fabric-Development/fabric from git, which shares the name only
     "GHSA-xwg2-qc6c-7c3q",
 ]
+# Fails the audit again once a fixed version is out
+ignore-until-fixed = [
+    # pillow: crash in ImageMath division/modulo; nothing here uses ImageMath
+    "GHSA-rr9w-vmjp-9cg9",
+]
