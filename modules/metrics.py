@@ -21,6 +21,21 @@ from modules.upower.upower import UPowerManager
 from services.network import NetworkClient
 
 
+def _parse_nvtop(output: str) -> list[dict]:
+    """The GPUs in `nvtop -s` output: a plain list before nvtop 4.0, under
+    "devices" since. Raises ValueError if it's neither."""
+    info = json.loads(output)
+    gpus = info.get("devices") if isinstance(info, dict) else info
+    if not isinstance(gpus, list) or not all(isinstance(gpu, dict) for gpu in gpus):
+        raise ValueError("unknown nvtop output format")
+    return gpus
+
+
+def _gpu_percent(gpu: dict) -> int:
+    """A GPU's usage: "38%" before nvtop 4.0, 38 since; 0 if not reported."""
+    return int(str(gpu.get("gpu_util") or 0).strip("%"))
+
+
 class MetricsProvider:
     """
     Class responsible for obtaining centralized CPU, memory, disk usage, and battery metrics.
@@ -124,19 +139,7 @@ class MetricsProvider:
                 logger.error(f"GPU update failed: {error_message}")
                 self.gpu = []
             elif output:
-                info = json.loads(output)
-                try:
-                    self.gpu = [
-                        (
-                            int(v["gpu_util"].strip("%"))
-                            if v["gpu_util"] is not None
-                            else 0
-                        )
-                        for v in info
-                    ]
-                except (KeyError, ValueError, TypeError) as e:
-                    logger.error(f"Failed parsing nvtop JSON: {e}")
-                    self.gpu = []
+                self.gpu = [_gpu_percent(gpu) for gpu in _parse_nvtop(output)]
             else:
                 logger.warning("nvtop returned no output.")
                 self.gpu = []
@@ -179,7 +182,7 @@ class MetricsProvider:
     def _query_gpu_info(self):
         try:
             result = subprocess.check_output(["nvtop", "-s"], text=True, timeout=5)
-            return json.loads(result)
+            return _parse_nvtop(result)
         except FileNotFoundError:
             logger.warning("nvtop not found; GPU info unavailable.")
             return []

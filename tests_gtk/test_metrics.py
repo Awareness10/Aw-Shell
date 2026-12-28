@@ -137,6 +137,52 @@ def test_widgets_add_gpu_gauges_when_nvtop_answers(sandbox, monkeypatch):
     big.destroy()
 
 
+# `nvtop -s` before and since 4.0, which wraps the GPUs in an object and
+# reports numbers; the second GPU gives no utilization
+NVTOP_OUTPUT = {
+    "3.x": '''[{"device_name": "RTX", "gpu_util": "38%"},
+               {"device_name": "Radeon", "gpu_util": null}]''',
+    "4.0": '''{"nvtop_snapshot_format_version": 1, "time": 17093142, "host": "pc",
+               "devices": [{"device_name": "RTX", "gpu_util": 38, "mem_util": 8},
+                           {"device_name": "Radeon"}]}''',
+}
+
+
+@pytest.mark.parametrize("output", NVTOP_OUTPUT.values(), ids=NVTOP_OUTPUT)
+def test_gpu_usage_from_every_nvtop_format(sandbox, monkeypatch, output):
+    from conftest import pump_until
+
+    import modules.metrics as metrics
+
+    real = subprocess.check_output
+    monkeypatch.setattr(metrics.subprocess, "check_output",
+                        lambda cmd, **kwargs: output if cmd[0] == "nvtop" else real(cmd, **kwargs))
+    provider = metrics.MetricsProvider()
+    monkeypatch.setattr(metrics, "shared_provider", provider)
+    small = metrics.MetricsSmall()
+    try:
+        assert pump_until(lambda: small.gpu)
+        assert len(small.gpu) == 2
+        provider._process_gpu_output(output, None)
+        assert provider.gpu == [38, 0]
+    finally:
+        small.destroy()
+
+
+@pytest.mark.parametrize("output", ['{"devices": null}', '"no GPU"', "[1]", "null"])
+def test_unknown_nvtop_output_means_no_gpus(sandbox, monkeypatch, output):
+    import modules.metrics as metrics
+
+    real = subprocess.check_output
+    monkeypatch.setattr(metrics.subprocess, "check_output",
+                        lambda cmd, **kwargs: output if cmd[0] == "nvtop" else real(cmd, **kwargs))
+    provider = metrics.MetricsProvider()
+    assert provider._query_gpu_info() == []
+    provider.gpu = [38]
+    provider._process_gpu_output(output, None)
+    assert provider.gpu == []
+
+
 def test_failed_gpu_update_does_not_stop_later_ones(sandbox, monkeypatch):
     """check_output doesn't capture stderr: reading it raised in the thread,
     which never cleared _gpu_update_running, so GPU readings stopped for good."""
