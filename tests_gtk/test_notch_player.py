@@ -70,6 +70,26 @@ def _shows(notch, view):
     return pump_until(lambda: notch.compact_stack.get_visible_child() is view)
 
 
+def test_player_open_before_the_shell(built_notch):
+    assert built_notch.first_view is built_notch.player_small
+
+
+def test_player_stays_after_a_volume_change(notch, player):
+    notch.audio_fake.speaker.change(volume=30)
+    assert notch.compact_stack.get_visible_child() is notch.volume_box
+    assert _shows(notch, notch.player_small)
+    _stop_player(player)
+    assert _shows(notch, notch.active_window_box)
+
+
+def test_player_closed_during_the_volume_display(notch, player):
+    notch.VOLUME_DISPLAY_DURATION = 1000
+    notch.audio_fake.speaker.change(volume=35)
+    _stop_player(player)
+    assert pump_until(lambda: notch._current_display_timeout_id is None)
+    assert notch.compact_stack.get_visible_child() is notch.active_window_box
+
+
 def test_dashboard_drops_a_player_that_exits_before_it_vanishes(notch, player):
     """playerctl reports the exit and the vanished name in either order."""
     stack = notch.dashboard.widgets.player.player_stack
