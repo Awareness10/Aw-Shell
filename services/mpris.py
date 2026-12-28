@@ -242,6 +242,9 @@ class MprisPlayer(Service):
 class MprisPlayerManager(Service):
     """A service to manage mpris players."""
 
+    # Longer than D-Bus's 25 s reply timeout, see on_managed_player_vanished
+    VANISHED_PLAYER_SECONDS = 30
+
     @Signal
     def player_appeared(self, player: Playerctl.Player) -> Playerctl.Player: ...
 
@@ -258,6 +261,7 @@ class MprisPlayerManager(Service):
             {
                 "name-appeared": self.on_name_appeard,
                 "name-vanished": self.on_name_vanished,
+                "player-vanished": self.on_managed_player_vanished,
             },
         )
         self.add_players()
@@ -272,6 +276,12 @@ class MprisPlayerManager(Service):
     def on_name_vanished(self, manager, player_name: Playerctl.PlayerName):
         logger.info(f"[MprisPlayer] {player_name.name} vanished")
         self.emit("player-vanished", player_name.name)  # type: ignore
+
+    def on_managed_player_vanished(self, manager, player: Playerctl.Player):
+        """Keep a closed player alive for a while. If it reopens right away,
+        playerctl asks it for its properties and, when the reply arrives, uses
+        the old Player without checking that it still exists (segfault)."""
+        GLib.timeout_add_seconds(self.VANISHED_PLAYER_SECONDS, lambda _player: False, player)
 
     def add_players(self):
         for player in self._manager.get_property("player-names"):  # type: ignore

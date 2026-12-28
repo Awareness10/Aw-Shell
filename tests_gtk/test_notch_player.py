@@ -1,6 +1,7 @@
 """When the closed notch shows the small player (with the visualizer): when a
 player opens, or is already open when the shell starts, and after a volume display."""
 
+import gc
 import subprocess
 import sys
 from pathlib import Path
@@ -9,6 +10,8 @@ from unittest.mock import patch
 import pytest
 from conftest import pump, pump_until
 from test_controls import FakeAudio, FakeStream
+
+from services.mpris import MprisPlayerManager
 
 
 def _start_player(name="fakeplayer"):
@@ -122,3 +125,22 @@ def test_dashboard_drops_a_player_that_exits_before_it_vanishes(notch, player):
     _stop_player(player)
     assert pump_until(lambda: not notch.player_small.mpris_player)
     assert [child.mpris_player for child in stack.get_children()] == [None]
+
+
+def test_closed_player_is_kept_until_late_replies_are_over(notch, monkeypatch):
+    """playerctl segfaults on a reply that arrives after its Player is freed."""
+    monkeypatch.setattr(MprisPlayerManager, "VANISHED_PLAYER_SECONDS", 1, raising=False)
+    manager = MprisPlayerManager()
+    vanished, freed = [], []
+    manager.connect("player-vanished", lambda _manager, name: vanished.append(name))
+    proc = _start_player()
+    try:
+        assert pump_until(lambda: manager.players)
+        manager.players[0].weak_ref(lambda: freed.append(True))
+    finally:
+        _stop_player(proc)
+    assert pump_until(lambda: vanished)
+    gc.collect()
+    pump_until(lambda: freed, timeout=0.3)
+    assert not freed
+    assert pump_until(lambda: gc.collect() is not None and freed, timeout=3)
