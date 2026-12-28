@@ -169,7 +169,7 @@ def _image_boxes(widget):
     return found
 
 
-ICON = str(os.path.abspath("assets/default.png"))
+ICON = os.path.abspath("assets/wallpapers_example/ax-red.jpg")  # in the AUR package too
 
 
 def test_no_image_leaves_no_gap(shell, history_file):

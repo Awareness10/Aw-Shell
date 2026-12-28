@@ -210,13 +210,14 @@ uv run pytest                 # unit tests (tests/)
 uv run pytest tests_gtk       # GTK tests, needs sway plus the shell's system deps (see below)
 scripts/test-gtk.sh --all     # both suites in Docker, exactly like CI, merged coverage
 scripts/test-gtk.sh           # GTK tests only, in Docker
+scripts/test-aur.sh           # builds and installs the AUR package in Docker, runs the GTK tests on it
 uv run ruff check .           # lint
 uv audit --preview-features audit-command   # known vulnerabilities in locked dependencies
 ```
 
 Running `tests_gtk` locally needs `sway` (`pacman -S sway`) and the libraries the shell itself uses (e.g. gtk-layer-shell, DbusmenuGtk3, NetworkManager and playerctl typelibs); with a working Aw-Shell install, only sway is missing. Without them, use the Docker script.
 
-Coverage is on by default (`--cov` in `pyproject.toml`). Use the local runs while working, and the Docker run before pushing: it uses Ubuntu 24.04 like CI, so results can differ from Arch, which ships newer libraries.
+Coverage is on by default (`--cov` in `pyproject.toml`). Use the local runs while working, and the Docker run before pushing: it uses an up-to-date Arch like CI, so an Arch update can also change the results.
 
 ### The GTK sandbox
 
@@ -234,6 +235,8 @@ Coverage is on by default (`--cov` in `pyproject.toml`). Use the local runs whil
 
 `.github/workflows/test.yml` runs `scripts/test-gtk.sh --all` on pushes to `main`/`dev` and on pull requests to `main`. On push, the merged coverage is published to the `badges` branch for the coverage badge above.
 
+`.github/workflows/package.yml` runs `scripts/test-aur.sh` on the same pushes and pull requests and weekly on `main`. The two cover both ways to install: `test-gtk.sh` uses the Python packages from `uv.lock`, like a git clone, and `test-aur.sh` the installed package with Arch's own Python packages.
+
 `.github/workflows/audit.yml` runs `uv audit` on the same pushes and weekly on `main`, since advisories appear without any change here. Advisories that don't apply are listed under `[tool.uv.audit]` in `pyproject.toml`, with the reason.
 
 ### Limitations
@@ -242,7 +245,7 @@ Coverage is on by default (`--cov` in `pyproject.toml`). Use the local runs whil
 - **Smoke tests check that widgets build, not how they look or behave in depth.** Only a few modules have behaviour tests (`test_notification_popup`, `test_overview`, `test_metrics`, `test_systemtray`, `test_wallpapers`, `test_wayland`).
 - **Some code is only reached by the smoke tests or not at all,** e.g. the UPower client and Bluetooth service are partly covered, global keybinds and the tooltip helper not at all.
 - **Real hardware isn't exercised.** Monitors, audio, Bluetooth, NetworkManager and brightness are faked, stubbed or absent in the sandbox.
-- **fabric comes from a fork** ([Awareness10/fabric](https://github.com/Awareness10/fabric)) with a fix for PyGObject 3.51+, until [upstream](https://github.com/Fabric-Development/fabric/pull/186) merges it. A few deprecation warnings from fabric and PyGObject are filtered in `pyproject.toml` because they can't be fixed here.
+- **A few deprecation warnings from fabric and PyGObject are filtered** in `pyproject.toml` because they can't be fixed here.
 
 <h2 id="changes-from-ax-shell"><sub><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Wrench.png" alt="Wrench" width="25" height="25" /></sub> Changes from Ax-Shell</h2>
 

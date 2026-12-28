@@ -1,22 +1,21 @@
-# Environment for tests_gtk: Ubuntu 24.04 (same as CI) with headless sway.
+# Environment for tests_gtk: Arch, the distribution Aw-Shell supports, with
+# headless sway. Python and its packages come from uv.lock, as in a git clone
+# set up by install.sh; packaging/aur/test covers the AUR package.
 # Built and run by scripts/test-gtk.sh; the repo is mounted at /src.
-FROM ubuntu:24.04
+FROM archlinux:base-devel
 
-ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates curl git build-essential pkg-config meson ninja-build \
-        sway dbus-daemon jq \
-        libgtk-3-dev libgirepository1.0-dev libgirepository-2.0-dev libcairo2-dev libdbus-1-dev \
-        libwayland-dev libffi-dev \
-        gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 gir1.2-nm-1.0 gir1.2-playerctl-2.0 \
-        gir1.2-cvc-1.0 \
-        gobject-introspection libdbusmenu-gtk3-dev libdbusmenu-glib-dev \
-        adwaita-icon-theme fonts-dejavu-core \
-        jq procps \
-    && rm -rf /var/lib/apt/lists/*
+# sway: its cap_sys_nice doesn't work in a rootless container, and headless
+# sway doesn't need it
+RUN pacman -Syu --noconfirm --needed \
+        git jq sway dbus procps-ng \
+        gtk3 gtk-layer-shell gobject-introspection glib2-devel cairo wayland \
+        libnm playerctl cinnamon-desktop libdbusmenu-gtk3 \
+        adwaita-icon-theme ttf-dejavu \
+    && setcap -r /usr/bin/sway \
+    && pacman -Scc --noconfirm
 
-# hyprshot for tests/test_screenshot_script.py (not packaged by Ubuntu; it's
-# a single bash script, run with fake slurp/grim/hyprctl)
+# hyprshot for tests/test_screenshot_script.py (just the script, as
+# the package pulls in Hyprland; run with fake slurp/grim/hyprctl)
 ARG HYPRSHOT_COMMIT=054b8967c4adcb56f0f71e3e3f54ba5febdbcca2
 ARG HYPRSHOT_SHA256=6f7c7633b6f611eee03626c17d3d5863ae0cf2ee2da581a2dc166fd23e47dd49
 RUN curl -fsSL "https://raw.githubusercontent.com/Gustash/Hyprshot/$HYPRSHOT_COMMIT/hyprshot" \

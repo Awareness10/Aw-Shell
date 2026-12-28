@@ -1,0 +1,21 @@
+name: AUR package
+
+# Builds, installs and tests the aw-shell package on Arch. Separate from Tests
+# because it needs the AUR, whose outages shouldn't mark the tests as failing;
+# weekly because Arch's packages change without any push here.
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build, install and test the package
+        run: scripts/test-aur.sh

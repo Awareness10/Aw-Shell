@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run tests in Docker (Ubuntu 24.04 + headless sway), the same way CI does.
+# Run tests in Docker (Arch + headless sway), the same way CI does.
 #
 # Usage:
 #   scripts/test-gtk.sh [pytest args...]        real-GTK tests (tests_gtk/) only
@@ -21,7 +21,7 @@ context="$(mktemp -d)"
 trap 'rm -rf "$context"' EXIT
 cp "$repo"/{pyproject.toml,uv.lock,.python-version} "$repo/tests_gtk/Dockerfile" "$context/"
 echo "==> Building test image ($image)"
-docker build -t "$image" "$context"
+docker build --pull -t "$image" "$context"
 
 # Give the caller's UID an account (see Dockerfile) and a writable HOME
 setup='mkdir -p "$HOME" && { id -un >/dev/null 2>&1 || echo "tester:x:$(id -u):$(id -g)::$HOME:/bin/sh" >> /etc/passwd; }'

@@ -50,3 +50,13 @@ grep -q "Nothing to migrate." <<<"$out"
 
 echo "==> Starting aw-shell"
 python /src/packaging/aur/test/smoke.py
+
+echo "==> GTK tests against the installed files"
+# The package's own files and Arch's Python packages, read-only as in
+# /usr/share: finds files missing from the package and library differences
+shipped=/tmp/shipped
+cp -r /usr/share/aw-shell "$shipped"
+cp -r /src/tests_gtk /src/pyproject.toml "$shipped/"
+chmod -R a-w "$shipped"
+cd "$shipped"
+PYTHONDONTWRITEBYTECODE=1 python -m pytest tests_gtk -o addopts= -p no:cacheprovider -q --tb=short

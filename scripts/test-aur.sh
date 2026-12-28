@@ -8,7 +8,7 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 image="aw-shell-aur-test"
 
 echo "==> Building the Arch test image ($image)"
-docker build -t "$image" "$repo/packaging/aur" -f "$repo/packaging/aur/test/Dockerfile"
+docker build --pull -t "$image" "$repo/packaging/aur" -f "$repo/packaging/aur/test/Dockerfile"
 
 echo "==> Running in container"
 # -t: makepkg and pacman only color their output on a terminal
