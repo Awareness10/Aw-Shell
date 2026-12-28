@@ -21,6 +21,7 @@ Aw-Shell.code-workspace
 *.md
 !/README.md
 !/ROADMAP.md
+!/CONTRIBUTING.md
 .coverage
 coverage.json
 coverage/

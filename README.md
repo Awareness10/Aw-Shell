@@ -16,13 +16,26 @@
   <a href="https://github.com/awareness10/Aw-Shell/actions/workflows/test.yml"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Awareness10/Aw-Shell/badges/coverage.json&style=for-the-badge&logo=pytest&logoColor=D9E0EE&labelColor=000000" alt="Coverage"></a>
 </p>
 
-> Forked from [Axenide/Ax-Shell](https://github.com/Axenide/Ax-Shell) - A hackable shell for Hyprland
+Aw-Shell is a desktop shell for Hyprland: a bar, a dock, notifications, and a notch that opens into an app launcher, a dashboard, a wallpaper picker and more. Pick a wallpaper and the whole shell takes on its colors.
+
+<p align="center">
+  <img src="assets/screenshots/demo.webp" alt="Demo: app launcher, dashboard, workspace overview, wallpapers that recolor the shell, notifications, volume, toolbox, emoji picker and power menu">
+</p>
+
+**Install it** on Arch Linux or CachyOS, from a terminal in Hyprland:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Awareness10/Aw-Shell/main/install.sh | bash
+```
+
+<sub>See [Installation](#installation) for the requirements and other ways to install. Forked from [Axenide/Ax-Shell](https://github.com/Axenide/Ax-Shell).</sub>
 
 ---
 
 ## Table of Contents
 
 - [Screenshots](#screenshots)
+- [Features](#features)
 - [Installation](#installation)
   - [Supported systems](#supported-systems)
   - [Install script](#install-script)
@@ -31,13 +44,11 @@
   - [Where Aw-Shell keeps its files](#where-aw-shell-keeps-its-files)
   - [Updating from an older version](#updating-from-an-older-version)
   - [Uninstalling](#uninstalling)
-- [Features](#features)
-- [Testing](#testing)
-  - [Running](#running)
-  - [The GTK sandbox](#the-gtk-sandbox)
-  - [CI](#ci)
-  - [Limitations](#limitations)
+- [Keybinds](#keybinds)
+- [Troubleshooting](#troubleshooting)
 - [Changes from Ax-Shell](#changes-from-ax-shell)
+- [Contributing](#contributing)
+- [License](#license)
 
 ---
 
@@ -53,9 +64,23 @@
   </tr>
 </table>
 
-<p align="center"><sub>Colors follow the wallpaper via matugen. Aurora by <a href="https://unsplash.com/photos/snow-mountain-with-aurora-borealis-EvKBHBGgaUo">Jonatan Pie</a> and dunes by <a href="https://unsplash.com/photos/a-large-sand-dune-in-the-middle-of-a-desert-hoT_2bL5LxU">Tim Arterbury</a> on Unsplash.</sub></p>
+<h2 id="features"><sub><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Rocket.png" alt="Rocket" width="25" height="25" /></sub> Features</h2>
+
+- **Notch:** app launcher with a calculator and unit conversion, dashboard, workspace overview, clipboard history, emoji picker, tmux sessions, power menu. At rest it shows the active window, or the music player with a visualizer.
+- **Dashboard:** Wi-Fi, Bluetooth, night mode and caffeine; music, calendar, notifications and system usage; kanban board, pinned files, wallpapers and audio mixer.
+- **Bar and dock:** workspaces, weather, system tray, power profiles, battery (headset and mouse too), CPU, memory, disk and GPU. The bar goes on any side of the screen.
+- **Toolbox:** screenshots, screen recording, text recognition (OCR), color picker, game mode and a pomodoro timer.
+- **Theming:** colors from your wallpaper with [Matugen](https://github.com/InioX/matugen), for GTK apps too if you want, plus your own CSS.
+- **Multi-monitor:** a bar, notch and dock on each monitor; panels open on the focused one.
+- **Settings window:** keybinds, layout and components, without editing files.
 
 <h2 id="installation"><sub><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Package.png" alt="Package" width="25" height="25" /></sub> Installation</h2>
+
+| | Best for | Updates |
+|---|---|---|
+| [Install script](#install-script) | Most people | In-app updater |
+| [Arch package](#arch-package-makepkg) | Having pacman track the files | `git pull` and `makepkg` |
+| [Manual](#manual-installation) | Choosing every package yourself | `git pull` and `uv sync` |
 
 ### Supported systems
 
@@ -89,7 +114,8 @@ curl -fsSL https://raw.githubusercontent.com/Awareness10/Aw-Shell/main/install.s
 
 It installs the code into `~/.local/src/aw-shell` (set `AW_SHELL_DIR` to choose another folder) and starts the shell, which opens its settings the first time. Its packages are installed as part of a full system upgrade (`-Syu`), so it asks for your sudo password; if a package fails to install or upgrade, it warns at the end and installs Aw-Shell anyway. The in-app updater runs this same script in your terminal. From a clone of the repository, `./install.sh --dev` runs Aw-Shell from that clone instead.
 
-#### Shell colors (optional)
+<details>
+<summary><b>Optional: your bash prompt and fastfetch in the same colors</b></summary>
 
 [matuwrap](https://github.com/Awareness10/matuwrap) can color your bash prompt and [fastfetch](https://github.com/fastfetch-cli/fastfetch) with Aw-Shell's palette, following the wallpaper. The installer sets it up only if you ask: run from a terminal, it asks once (the default is no), or pass `--shell-colors`:
 
@@ -100,6 +126,8 @@ curl -fsSL https://raw.githubusercontent.com/Awareness10/Aw-Shell/main/install.s
 It installs `fastfetch`, plus `rust` unless you already have `cargo` (matuwrap has a Rust module), installs matuwrap with `uv tool install` unless `wrp` is already there, and runs `wrp install bash`. That **edits `~/.bashrc`** (after backing it up) to source `~/.config/matuwrap/scripts/matuwrap`. Run `source ~/.bashrc` to see it. For your own fastfetch logo instead of Arch's, export `MW_FF_LOGO` (a text file) or `MW_FF_IMAGE` (an image, in kitty, ghostty or WezTerm) in `~/.bashrc`, before matuwrap's line; `ff-toggle` switches between them. See [matuwrap's README](https://github.com/Awareness10/matuwrap#shell-integration) for the details. If a step fails, the installer warns and installs Aw-Shell anyway. Once it is set up the installer stops asking, and the in-app updater never asks.
 
 To undo it, remove the `source ~/.config/matuwrap/scripts/matuwrap` line from `~/.bashrc` and run `uv tool uninstall matuwrap`.
+
+</details>
 
 ### Arch package (makepkg)
 
@@ -146,7 +174,7 @@ The in-app updater doesn't update this package. To update, run `git pull` in the
     - `adobe-source-han-sans-jp-fonts` `awww` `brightnessctl` `cava` `cliphist` `ddcutil`
     - `bluez-utils` `gobject-introspection` `gpu-screen-recorder` `headsetcontrol`
     - `hypridle` `hyprlock` `hyprpicker` `hyprshot` `hyprsunset`
-    - `imagemagick` `jq` `libdbusmenu-gtk3` `libnotify` `networkmanager` `network-manager-applet`
+    - `imagemagick` `jq` `libnotify` `networkmanager` `network-manager-applet`
     - `nm-connection-editor` `noto-fonts-emoji` `nvtop` `playerctl`
     - `power-profiles-daemon` `python-gobject` `swappy` `tesseract` `tesseract-data-eng`
     - `tesseract-data-spa` `tmux` `ttf-nerd-fonts-symbols-mono` `upower` `uwsm`
@@ -190,129 +218,53 @@ To move it by hand, run `.venv/bin/python main.py --migrate` from the new locati
 
 It removes the code, the cache and the line in your Hyprland config, then asks before deleting your settings, kanban board, pins and history.
 
-<h2 id="features"><sub><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Rocket.png" alt="Rocket" width="25" height="25" /></sub> Features</h2>
+<h2 id="keybinds"><sub><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Keyboard.png" alt="Keyboard" width="25" height="25" /></sub> Keybinds</h2>
 
-- App Launcher
-- Bluetooth Manager
-- Caffeine / Idle Control
-- Calculator
-- Calendar
-- Clipboard Manager
-- Color Picker
-- Customizable UI
-- Dashboard
-- Dock
-- Headset & Mouse Battery
-- Emoji Picker
-- Kanban Board
-- Network Manager
-- Notifications
-- OCR
-- Pins
-- Power Manager
-- Power Menu
-- Screen Recorder (with recording indicator)
-- Screenshot
-- Settings
-- System Tray
-- Terminal
-- Tmux Session Manager
-- Update checker
-- Vertical Layout
-- Wallpaper Selector
-- Weather
-- Workspaces Overview
-- Multi-monitor support
+These are the defaults. Change them in the settings window: open the launcher and click the gear, or type `:settings`.
 
-<h2 id="testing"><sub><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Test%20Tube.png" alt="Test Tube" width="25" height="25" /></sub> Testing</h2>
+| Keys | Opens | Keys | Does |
+|---|---|---|---|
+| `SUPER + R` | App launcher | `SUPER + ESCAPE` | Power menu |
+| `SUPER + D` | Dashboard | `SUPER + SHIFT + ,` | Random wallpaper |
+| `SUPER + TAB` | Workspace overview | `SUPER + SHIFT + M` | Toggle caffeine (keep awake) |
+| `SUPER + ,` | Wallpapers | `SUPER + CTRL + B` | Show or hide the bar |
+| `SUPER + V` | Clipboard history | `SUPER + ALT + B` | Restart Aw-Shell |
+| `SUPER + .` | Emoji picker | `SUPER + SHIFT + B` | Reload the CSS |
+| `SUPER + S` | Toolbox | `Print` | Screenshot of a screen |
+| `SUPER + N` | Kanban board | `SHIFT + Print` | Screenshot of an area |
+| `SUPER + X` | Audio mixer | | |
+| `SUPER + B` | Bluetooth | | |
+| `SUPER + Q` | Pins | | |
+| `SUPER + T` | Tmux sessions | | |
 
-There are two test suites. They must run in separate processes: `tests/` replaces `gi` with mocks, `tests_gtk/` needs the real one.
+In the launcher, start with `=` to calculate or `;` to convert units.
 
-| Suite | What it covers | How |
-|---|---|---|
-| `tests/` | Logic: settings, config generation, monitor mapping, layout, conversions, updater, weather | `gi`, GTK and parts of fabric are mocked in `tests/conftest.py`; PySide6 runs offscreen; runs in a temporary `HOME`, so your own config doesn't affect results |
-| `tests_gtk/` | Widgets built against real GTK/fabric: build smoke tests for the bar, notch, dock and most panels, plus notifications, overview, metrics, system tray | Runs inside a sandbox (see below) |
+<h2 id="troubleshooting"><sub><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Toolbox.png" alt="Toolbox" width="25" height="25" /></sub> Troubleshooting</h2>
 
-### Running
+- **The shell doesn't start after installing.** The install script saves the first start's output in `~/.local/state/aw-shell/shell.log`.
+- **Something looks wrong or stuck.** Restart the shell with `SUPER + ALT + B`.
+- **You need the error message.** Stop the shell with `killall aw-shell`, then start it from a terminal: `cd ~/.local/src/aw-shell && .venv/bin/python main.py`, or `aw-shell` if you installed the package.
 
-```bash
-uv sync                       # includes the dev group (pytest, pytest-cov, ruff)
-uv run pytest                 # unit tests (tests/)
-uv run pytest tests_gtk       # GTK tests, needs sway plus the shell's system deps (see below)
-scripts/test-gtk.sh --all     # both suites in Docker, exactly like CI, merged coverage
-scripts/test-gtk.sh           # GTK tests only, in Docker
-scripts/test-aur.sh           # builds and installs the AUR package in Docker, runs the GTK tests on it
-uv run ruff check .           # lint
-uv audit --preview-features audit-command   # known vulnerabilities in locked dependencies
-```
-
-Running `tests_gtk` locally needs `sway` (`pacman -S sway`) and the libraries the shell itself uses (e.g. gtk-layer-shell, DbusmenuGtk3, NetworkManager and playerctl typelibs); with a working Aw-Shell install, only sway is missing. Without them, use the Docker script.
-
-Coverage is on by default (`--cov` in `pyproject.toml`). Use the local runs while working, and the Docker run before pushing: it uses an up-to-date Arch like CI, so an Arch update can also change the results.
-
-### The GTK sandbox
-
-`tests_gtk/conftest.py` sets everything up before anything imports `gi`, so the tests never touch your running session:
-
-- a private **headless sway** as the Wayland compositor (it has the layer-shell protocol fabric needs). Nothing appears on screen, and sway doesn't need seatd/polkit setup for this
-- a private **D-Bus** session/system bus with a fake UPower (`fake_upower.py`)
-- fake **Hyprland** IPC sockets and a `hyprctl` stub (`fake_hyprland.py`)
-- a temporary `HOME`/XDG dirs with an empty `~/.config/aw-shell`, like a fresh package install. The Docker script mounts the code read-only, so a test that writes next to the code fails
-- stubs for commands with side effects (`systemctl`, `pkill`, `matugen`, `notify-send`, ...), which log their arguments instead of running (read them with `sandbox.commands()`)
-
-`test_sandbox.py` checks the isolation itself. Everything is cleaned up when the run ends, including after a failed start.
-
-### CI
-
-`.github/workflows/test.yml` runs `scripts/test-gtk.sh --all` on pushes to `main`/`dev` and on pull requests to `main`. On push, the merged coverage is published to the `badges` branch for the coverage badge above.
-
-`.github/workflows/package.yml` runs `scripts/test-aur.sh` on the same pushes and pull requests and weekly on `main`. The two cover both ways to install: `test-gtk.sh` uses the Python packages from `uv.lock`, like a git clone, and `test-aur.sh` the installed package with Arch's own Python packages.
-
-`.github/workflows/audit.yml` runs `uv audit` on the same pushes and weekly on `main`, since advisories appear without any change here. Advisories that don't apply are listed under `[tool.uv.audit]` in `pyproject.toml`, with the reason.
-
-### Limitations
-
-- **Coverage is split by design.** Plain `uv run pytest` reports only what the unit tests reach, so it looks low; the real number is the merged one from `scripts/test-gtk.sh --all`, which is what the badge shows.
-- **Smoke tests check that widgets build, not how they look or behave in depth.** Only a few modules have behaviour tests (`test_notification_popup`, `test_overview`, `test_metrics`, `test_systemtray`, `test_wallpapers`, `test_wayland`).
-- **Some code is only reached by the smoke tests or not at all,** e.g. the UPower client and Bluetooth service are partly covered, global keybinds and the tooltip helper not at all.
-- **Real hardware isn't exercised.** Monitors, audio, Bluetooth, NetworkManager and brightness are faked, stubbed or absent in the sandbox.
-- **A few deprecation warnings from fabric and PyGObject are filtered** in `pyproject.toml` because they can't be fixed here.
+Still stuck? [Open an issue](https://github.com/Awareness10/Aw-Shell/issues) with that output and your Hyprland version (`hyprctl version`).
 
 <h2 id="changes-from-ax-shell"><sub><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Wrench.png" alt="Wrench" width="25" height="25" /></sub> Changes from Ax-Shell</h2>
 
-Aw-Shell started from Ax-Shell, which is now deprecated upstream, and has since grown into its own project:
+Ax-Shell is now deprecated upstream. Aw-Shell started from it and has since grown into its own project. The biggest differences:
 
-**Hyprland compatibility**
-- **Lua config** — keybinds and settings generate a native Hyprland Lua config, compatible with Hyprland 0.56.2+ (including the 0.57 module changes)
-- **Live theme updates** — border colors apply over Hyprland IPC after a wallpaper change, no reload needed
+- **Current Hyprland:** generates a native Lua config, for Hyprland 0.56.2 and newer.
+- **Lighter:** follows Hyprland events and shares its pollers, instead of starting scripts every few seconds on every monitor.
+- **Proper multi-monitor support:** no monitor names to configure, and a tray on every bar.
+- **New settings window and updater**, rewritten Bluetooth, and headset and mouse battery levels.
+- **Files in the standard folders:** the code can be read-only, so it also works as a system package.
+- **Tested:** unit tests and real GTK tests on every push.
 
-**Performance**
-- **No process polling** — toolbox status (screen recorder, pomodoro, gamemode) is checked in-process by one shared poller instead of spawning `pgrep` and scripts every 2 seconds on every monitor
-- **Event-driven notch hiding** — the notch reacts to Hyprland events per monitor instead of polling the active window twice a second
-- **Shared pollers** — tray watcher and headset battery run once and serve every bar
+<h2 id="contributing"><sub><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Hand%20gestures/Handshake.png" alt="Handshake" width="25" height="25" /></sub> Contributing</h2>
 
-**Multi-monitor**
-- Monitor ids match screens, and the main monitor is whichever holds workspace 1 — no hard-coded connector names
-- Tray icons on every bar; dashboard, launcher, workspaces and notifications open on the focused monitor
-- Rounded corners and notch hiding work per monitor
+Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the branches, the tests and CI.
 
-**Settings & theming**
-- **PySide6 (Qt6) settings window** — the first step of the migration to Qt, styled with [Glaze](https://github.com/Awareness10/Glaze); sizes itself to the screen it opens on
-- **Color schemes** — the selected Matugen scheme is remembered and applied immediately; the full palette is written to `config/colors.json` for other tools
-- **Matugen 4** support
-- **Idle** — "Suspend when idle" option, a working Caffeine toggle, and a single hypridle instance after Apply
+<h2 id="license"><sub><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Page%20Facing%20Up.png" alt="Page" width="25" height="25" /></sub> License</h2>
 
-**New & rewritten**
-- **Bluetooth** — rewritten on BlueZ D-Bus and `bluetoothctl`
-- **Updater** — fresh version checks via the GitHub API, changelog grouped by version with one row per change
-- **Peripherals** — headset battery (via `headsetcontrol`) and mouse battery (any mouse UPower sees, e.g. Bluetooth; Logitech read directly so it shows the right level while charging) in the control panel
-- **Screen recorder indicator**, weather widget, and tooltips throughout
-- **Fixes** — Wi-Fi no longer creates duplicate profiles, wallpaper thumbnails refresh when files change, metrics work without UPower, overview handles close confirmations
-
-**Development**
-- **`uv`** — reproducible installs with `uv sync` instead of a manual pip/venv setup
-- **Tests & CI** — unit tests plus real-GTK tests in a sandbox, with coverage on every push (see [Testing](#testing))
-- **Code quality** — dead code removed, `pathlib` over `os.path`, cleaned imports and typings
+[AGPL-3.0](LICENSE), like Ax-Shell.
 
 ---
 
